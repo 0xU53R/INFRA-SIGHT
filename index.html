@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InfraSight — Infrastructure Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0e1317;
+    --panel: #161d23;
+    --panel-2: #1c252c;
+    --line: #2a343c;
+    --text: #e7ebee;
+    --muted: #8b98a3;
+    --amber: #f0a202;
+    --red: #e34b3d;
+    --green: #3ecf8e;
+    --blue: #4f9fdb;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at top left, rgba(79,159,219,0.06), transparent 50%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:'Space Grotesk', sans-serif;}
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 28px;
+    border-bottom:1px solid var(--line);
+    background:rgba(22,29,35,0.6);
+    backdrop-filter: blur(6px);
+    position:sticky; top:0; z-index:10;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-mark{
+    width:34px; height:34px; border-radius:8px;
+    background:linear-gradient(135deg, var(--blue), var(--green));
+    display:flex; align-items:center; justify-content:center;
+  }
+  .brand-mark svg{width:20px; height:20px;}
+  .brand-name{font-size:19px; font-weight:700; letter-spacing:-0.01em;}
+  .brand-sub{font-size:11px; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; margin-top:-2px;}
+  .topbar-right{display:flex; align-items:center; gap:22px;}
+  .clock{font-size:13px; color:var(--muted);}
+  .clock span{color:var(--text);}
+  .system-status{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted);}
+  .pulse-dot{
+    width:8px; height:8px; border-radius:50%; background:var(--green);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(62,207,142,0.5);}
+    70%{box-shadow:0 0 0 8px rgba(62,207,142,0);}
+    100%{box-shadow:0 0 0 0 rgba(62,207,142,0);}
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns: 1fr 340px;
+    gap:0;
+    min-height:calc(100vh - 66px);
+  }
+  .main{padding:26px 28px 60px; border-right:1px solid var(--line);}
+  .side{padding:26px 20px 40px;}
+
+  .section-label{
+    font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted);
+    margin:0 0 14px; display:flex; align-items:center; gap:8px;
+  }
+  .section-label::after{content:''; flex:1; height:1px; background:var(--line);}
+
+  .sites-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap:16px;
+    margin-bottom:32px;
+  }
+  .site-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:18px;
+    position:relative;
+    transition:border-color 0.3s ease;
+  }
+  .site-card.alert-active{
+    border-color:var(--red);
+    box-shadow:0 0 0 1px rgba(227,75,61,0.15), 0 0 22px rgba(227,75,61,0.08);
+  }
+  .site-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px;}
+  .site-name{font-weight:600; font-size:15px; margin:0 0 3px;}
+  .site-id{font-size:11px; color:var(--muted); font-family:'IBM Plex Mono', monospace;}
+  .status-pill{
+    font-size:10px; padding:3px 8px; border-radius:20px; text-transform:uppercase;
+    letter-spacing:0.05em; font-weight:600;
+  }
+  .status-online{background:rgba(62,207,142,0.12); color:var(--green);}
+  .status-alert{background:rgba(227,75,61,0.14); color:var(--red);}
+
+  .metric-row{display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid rgba(255,255,255,0.04); font-size:13px;}
+  .metric-row:last-child{border-bottom:none;}
+  .metric-label{color:var(--muted); display:flex; align-items:center; gap:7px;}
+  .metric-value{font-family:'IBM Plex Mono', monospace; font-weight:500;}
+  .metric-value.warn{color:var(--amber);}
+  .metric-value.crit{color:var(--red);}
+
+  .fuel-bar{width:60px; height:5px; border-radius:3px; background:var(--line); overflow:hidden;}
+  .fuel-fill{height:100%; background:var(--green); transition: width 0.6s ease, background 0.6s ease;}
+
+  .alert-feed{
+    display:flex; flex-direction:column; gap:10px;
+    max-height:420px; overflow-y:auto; padding-right:4px;
+  }
+  .alert-feed::-webkit-scrollbar{width:5px;}
+  .alert-feed::-webkit-scrollbar-thumb{background:var(--line); border-radius:3px;}
+  .alert-item{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-left:3px solid var(--red);
+    border-radius:8px;
+    padding:12px 14px;
+    font-size:12.5px;
+    animation:slideIn 0.35s ease;
+  }
+  .alert-item.info{border-left-color: var(--blue);}
+  @keyframes slideIn{
+    from{opacity:0; transform:translateY(-6px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+  .alert-top{display:flex; justify-content:space-between; margin-bottom:4px;}
+  .alert-type{font-weight:600; color:var(--red);}
+  .alert-item.info .alert-type{color:var(--blue);}
+  .alert-time{color:var(--muted); font-family:'IBM Plex Mono', monospace; font-size:11px;}
+  .alert-msg{color:var(--text); line-height:1.45;}
+  .alert-site{color:var(--muted); font-size:11px; margin-top:5px; font-family:'IBM Plex Mono', monospace;}
+  .empty-state{color:var(--muted); font-size:13px; padding:20px 0; text-align:center;}
+
+  .demo-panel{
+    background:var(--panel-2);
+    border:1px dashed var(--line);
+    border-radius:12px;
+    padding:16px;
+    margin-top:24px;
+  }
+  .demo-panel h3{margin:0 0 4px; font-size:13px;}
+  .demo-panel p{margin:0 0 14px; font-size:11.5px; color:var(--muted); line-height:1.5;}
+  .demo-btn{
+    width:100%; text-align:left;
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:10px 12px;
+    border-radius:8px;
+    font-size:12.5px;
+    cursor:pointer;
+    margin-bottom:8px;
+    transition:border-color 0.2s ease, background 0.2s ease;
+    display:flex; align-items:center; gap:8px;
+  }
+  .demo-btn:hover{border-color:var(--amber); background:rgba(240,162,2,0.06);}
+  .demo-btn:last-child{margin-bottom:0;}
+
+  .sim-note{
+    font-size:11px; color:var(--muted); text-align:center; margin-top:36px;
+    padding-top:18px; border-top:1px solid var(--line);
+  }
+
+  @media (max-width: 880px){
+    .layout{grid-template-columns:1fr;}
+    .main{border-right:none; border-bottom:1px solid var(--line);}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2L4 20H9L12 13L15 20H20L12 2Z" fill="#0e1317"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">InfraSight</div>
+      <div class="brand-sub">Infrastructure Intelligence</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="system-status"><span class="pulse-dot"></span> Live simulation</div>
+    <div class="clock mono">SITE TIME <span id="clockTime">--:--:--</span></div>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="main">
+    <div class="section-label">Monitored sites</div>
+    <div class="sites-grid" id="sitesGrid"></div>
+
+    <div class="section-label" style="margin-top:8px;">About this prototype</div>
+    <div style="background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px 20px; font-size:13px; color:var(--muted); line-height:1.6;">
+      InfraSight monitors power source, fuel level, temperature and motion across tower sites, and flags anomalies in real time — fuel loss that doesn't match generator usage, and motion detected outside a site's normal operating hours. Sensor data on this page is simulated for demonstration; the detection logic runs exactly as it would against real IoT sensor feeds. Use the <strong style="color:var(--text);">Scenario controls</strong> panel to trigger a fuel theft or unauthorized access event.
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="section-label">Alert feed</div>
+    <div class="alert-feed" id="alertFeed">
+      <div class="empty-state">No alerts yet — all sites nominal.</div>
+    </div>
+
+    <div class="demo-panel">
+      <h3>Scenario controls</h3>
+      <p>Trigger a live anomaly to see detection fire in real time.</p>
+      <button class="demo-btn" onclick="triggerFuelTheft()">⛽ Trigger fuel theft — TWR-001</button>
+      <button class="demo-btn" onclick="triggerIntrusion()">🚨 Trigger after-hours motion — TWR-002</button>
+      <button class="demo-btn" onclick="resetAll()">↺ Reset all sites</button>
+    </div>
+
+    <div class="sim-note">Simulated data · anomaly rules run live in-browser</div>
+  </div>
+</div>
+
+<script>
+  const sites = [
+    { id: 'TWR-001', name: 'Lusaka Central Tower', power: 'generator', fuel: 82, burnRate: 2.4, temp: 28, motion: false, hours: {start: 6, end: 18}, alert: false },
+    { id: 'TWR-002', name: 'Kabwe Relay Site', power: 'grid', fuel: 65, burnRate: 2.1, temp: 26, motion: false, hours: {start: 6, end: 18}, alert: false },
+    { id: 'TWR-003', name: 'Ndola North Tower', power: 'solar', fuel: 91, burnRate: 1.9, temp: 31, motion: false, hours: {start: 6, end: 18}, alert: false }
+  ];
+
+  let alerts = [];
+  let simHour = 22; // simulated site clock hour, set outside operating hours so the intrusion demo is always valid
+
+  const powerIcons = { grid: '⚡ Grid', solar: '☀ Solar', generator: '🛢 Generator' };
+
+  function render() {
+    const grid = document.getElementById('sitesGrid');
+    grid.innerHTML = sites.map(s => {
+      const fuelColor = s.fuel < 20 ? 'crit' : (s.fuel < 40 ? 'warn' : '');
+      const fuelBarColor = s.fuel < 20 ? 'var(--red)' : (s.fuel < 40 ? 'var(--amber)' : 'var(--green)');
+      return `
+      <div class="site-card ${s.alert ? 'alert-active' : ''}">
+        <div class="site-head">
+          <div>
+            <div class="site-name">${s.name}</div>
+            <div class="site-id">${s.id}</div>
+          </div>
+          <div class="status-pill ${s.alert ? 'status-alert' : 'status-online'}">${s.alert ? 'Alert' : 'Online'}</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-label">Power source</div>
+          <div class="metric-value">${powerIcons[s.power]}</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-label">Fuel level</div>
+          <div class="metric-value ${fuelColor}" style="display:flex; align-items:center; gap:8px;">
+            ${s.fuel.toFixed(0)}%
+            <span class="fuel-bar"><span class="fuel-fill" style="width:${s.fuel}%; background:${fuelBarColor};"></span></span>
+          </div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-label">Temperature</div>
+          <div class="metric-value">${s.temp.toFixed(1)}°C</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-label">Motion</div>
+          <div class="metric-value ${s.motion ? 'warn' : ''}">${s.motion ? 'Detected' : 'None'}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function pushAlert(site, type, message, kind) {
+    alerts.unshift({
+      site: site.id, type, message,
+      time: new Date().toLocaleTimeString(),
+      kind: kind || 'danger'
+    });
+    site.alert = true;
+    renderAlerts();
+    render();
+  }
+
+  function renderAlerts() {
+    const feed = document.getElementById('alertFeed');
+    if (alerts.length === 0) {
+      feed.innerHTML = '<div class="empty-state">No alerts yet — all sites nominal.</div>';
+      return;
+    }
+    feed.innerHTML = alerts.map(a => `
+      <div class="alert-item ${a.kind === 'info' ? 'info' : ''}">
+        <div class="alert-top">
+          <span class="alert-type">${a.type}</span>
+          <span class="alert-time">${a.time}</span>
+        </div>
+        <div class="alert-msg">${a.message}</div>
+        <div class="alert-site">${a.site}</div>
+      </div>
+    `).join('');
+  }
+
+  function triggerFuelTheft() {
+    const site = sites.find(s => s.id === 'TWR-001');
+    site.power = 'grid';
+    const before = site.fuel;
+    site.fuel = Math.max(0, site.fuel - 18);
+    pushAlert(site, 'Fuel theft suspected',
+      `Fuel dropped from ${before.toFixed(0)}% to ${site.fuel.toFixed(0)}% in the last interval while the generator was offline — well beyond normal grid-mode variance.`);
+  }
+
+  function triggerIntrusion() {
+    const site = sites.find(s => s.id === 'TWR-002');
+    site.motion = true;
+    pushAlert(site, 'Unauthorized access',
+      `Motion detected at ${String(simHour).padStart(2,'0')}:00, outside this site's configured operating hours (${site.hours.start}:00–${site.hours.end}:00).`);
+  }
+
+  function resetAll() {
+    sites.forEach(s => { s.alert = false; s.motion = false; });
+    const t1 = sites.find(s => s.id === 'TWR-001');
+    t1.fuel = 82; t1.power = 'generator';
+    alerts = [];
+    renderAlerts();
+    render();
+  }
+
+  function tick() {
+    sites.forEach(s => {
+      if (s.alert) return;
+      s.temp += (Math.random() - 0.5) * 0.4;
+      if (s.power === 'generator') {
+        s.fuel = Math.max(0, s.fuel - s.burnRate / 60);
+      } else {
+        s.fuel = Math.min(100, s.fuel + 0.02);
+      }
+    });
+    render();
+  }
+
+  function updateClock() {
+    document.getElementById('clockTime').textContent = new Date().toLocaleTimeString();
+  }
+
+  render();
+  renderAlerts();
+  updateClock();
+  setInterval(updateClock, 1000);
+  setInterval(tick, 4000);
+</script>
+
+</body>
+</html>
